@@ -21,4 +21,7 @@ export const env = {
   cookieName: process.env.COOKIE_NAME ?? 'store_auth_token',
   uploadDir: process.env.UPLOAD_DIR ?? 'uploads',
   maxFileSizeMb: Number(process.env.MAX_FILE_SIZE_MB ?? 5),
+  razorpayKeyId: process.env.RAZORPAY_KEY_ID ?? '',
+  razorpayKeySecret: process.env.RAZORPAY_KEY_SECRET ?? '',
+  razorpayCurrency: process.env.RAZORPAY_CURRENCY ?? 'INR',
 };

@@ -5,6 +5,12 @@ import { prisma } from '../lib/prisma';
 import { asyncHandler } from '../utils/asyncHandler';
 import { authenticate } from '../middleware/auth';
 import { HttpError } from '../middleware/errorHandler';
+import { imageUpload } from '../utils/upload';
+
+function normalizeReviewImages(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.filter((u): u is string => typeof u === 'string' && u.trim().length > 0);
+}
 
 const router = Router();
 
@@ -165,6 +171,10 @@ router.get(
           price: Number(v.price),
           compareAtPrice: v.compareAtPrice ? Number(v.compareAtPrice) : null,
         })),
+        reviews: product.reviews.map((r) => ({
+          ...r,
+          images: normalizeReviewImages(r.images),
+        })),
         reviewCount,
         avgRating,
       },
@@ -182,9 +192,24 @@ router.get(
   })
 );
 
+router.post(
+  '/reviews/upload',
+  authenticate,
+  imageUpload.array('images', 5),
+  (req, res) => {
+    const files = req.files as Express.Multer.File[] | undefined;
+    if (!files || files.length === 0) {
+      throw new HttpError(400, 'No image files provided');
+    }
+    const urls = files.map((file) => `/uploads/${file.filename}`);
+    res.status(201).json({ urls });
+  }
+);
+
 const reviewSchema = z.object({
   rating: z.number().int().min(1).max(5),
   comment: z.string().trim().max(1000).optional(),
+  images: z.array(z.string().trim().min(1).max(500)).max(5).optional(),
 });
 
 router.post(
@@ -202,6 +227,15 @@ router.post(
       throw new HttpError(404, 'Product not found');
     }
 
+    const cleanImages = (data.images ?? [])
+      .map((u) => u.trim())
+      .filter((u) => u.length > 0)
+      .slice(0, 5);
+    const imagesJson =
+      cleanImages.length > 0
+        ? (cleanImages as unknown as Prisma.InputJsonValue)
+        : Prisma.JsonNull;
+
     const review = await prisma.review.upsert({
       where: {
         userId_productId: {
@@ -212,19 +246,26 @@ router.post(
       update: {
         rating: data.rating,
         comment: data.comment ?? null,
+        images: imagesJson,
       },
       create: {
         userId: req.user!.id,
         productId,
         rating: data.rating,
         comment: data.comment ?? null,
+        images: imagesJson,
       },
       include: {
         user: { select: { id: true, name: true } },
       },
     });
 
-    res.status(201).json({ review });
+    res.status(201).json({
+      review: {
+        ...review,
+        images: normalizeReviewImages(review.images),
+      },
+    });
   })
 );
 

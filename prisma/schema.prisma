@@ -137,6 +137,7 @@ model Review {
   id        Int      @id @default(autoincrement())
   rating    Int
   comment   String?  @db.Text
+  images    Json?
   userId    Int
   productId Int
   createdAt DateTime @default(now())
@@ -150,14 +151,15 @@ model Review {
 }
 
 model CartItem {
-  id         Int             @id @default(autoincrement())
-  userId     Int
-  productId  Int
-  variantId  Int?
-  variantKey String          @default("default") @db.VarChar(40)
-  quantity   Int             @default(1)
-  createdAt  DateTime        @default(now())
-  updatedAt  DateTime        @updatedAt
+  id              Int             @id @default(autoincrement())
+  userId          Int
+  productId       Int
+  variantId       Int?
+  variantKey      String          @default("default") @db.VarChar(120)
+  selectedOptions Json?
+  quantity        Int             @default(1)
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
 
   user       User            @relation(fields: [userId], references: [id], onDelete: Cascade)
   product    Product         @relation(fields: [productId], references: [id], onDelete: Cascade)
@@ -198,13 +200,15 @@ model Coupon {
 }
 
 model Order {
-  id              Int           @id @default(autoincrement())
-  orderNumber     String        @unique @db.VarChar(40)
-  userId          Int
-  status          OrderStatus   @default(PENDING)
-  paymentStatus   PaymentStatus @default(UNPAID)
-  paymentMethod   String        @default("COD") @db.VarChar(50)
-  subtotal        Decimal       @db.Decimal(10, 2)
+  id                Int           @id @default(autoincrement())
+  orderNumber       String        @unique @db.VarChar(40)
+  userId            Int
+  status            OrderStatus   @default(PENDING)
+  paymentStatus     PaymentStatus @default(UNPAID)
+  paymentMethod     String        @default("COD") @db.VarChar(50)
+  razorpayOrderId   String?       @db.VarChar(100)
+  razorpayPaymentId String?       @db.VarChar(100)
+  subtotal          Decimal       @db.Decimal(10, 2)
   discountAmount  Decimal       @default(0) @db.Decimal(10, 2)
   shippingFee     Decimal       @default(0) @db.Decimal(10, 2)
   taxAmount       Decimal       @default(0) @db.Decimal(10, 2)
@@ -234,7 +238,7 @@ model OrderItem {
   orderId      Int
   productId    Int
   variantId    Int?
-  variantName  String?         @db.VarChar(120)
+  variantName  String?         @db.VarChar(255)
   productName  String          @db.VarChar(180)
   productImage String          @db.VarChar(500)
   unitPrice    Decimal         @db.Decimal(10, 2)
@@ -256,7 +260,7 @@ model StoreSetting {
   storeName             String   @default("Veloce Store") @db.VarChar(120)
   storeTagline          String   @default("Curated essentials for modern living") @db.VarChar(255)
   supportEmail          String   @default("support@velocestore.local") @db.VarChar(191)
-  currencySymbol        String   @default("$") @db.VarChar(10)
+  currencySymbol        String   @default("₹") @db.VarChar(10)
   taxRatePercent        Decimal  @default(8.00) @db.Decimal(5, 2)
   flatShippingFee       Decimal  @default(12.00) @db.Decimal(10, 2)
   freeShippingThreshold Decimal  @default(150.00) @db.Decimal(10, 2)

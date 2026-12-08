@@ -15,7 +15,7 @@ async function main() {
       storeName: 'Veloce Store',
       storeTagline: 'Curated essentials for modern living',
       supportEmail: 'support@velocestore.local',
-      currencySymbol: '$',
+      currencySymbol: '₹',
       taxRatePercent: 8.0,
       flatShippingFee: 12.0,
       freeShippingThreshold: 150.0,
@@ -228,7 +228,7 @@ async function main() {
     update: {},
     create: {
       code: 'WELCOME10',
-      description: '10% off orders over $50',
+      description: '10% off orders over ₹50',
       discountType: 'PERCENTAGE',
       discountValue: 10,
       minOrderAmount: 50,
@@ -242,7 +242,7 @@ async function main() {
     update: {},
     create: {
       code: 'SAVE25',
-      description: '$25 flat off orders over $150',
+      description: '₹25 flat off orders over ₹150',
       discountType: 'FIXED',
       discountValue: 25,
       minOrderAmount: 150,
