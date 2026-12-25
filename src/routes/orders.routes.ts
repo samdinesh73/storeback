@@ -7,6 +7,83 @@ import { HttpError } from '../middleware/errorHandler';
 import { finalizeOrderTransaction } from '../services/orderCheckout.service';
 
 const router = Router();
+
+const trackOrderSchema = z.object({
+  orderNumber: z.string().trim().min(4, 'Order number is required').max(40),
+  contact: z.string().trim().min(4, 'Email or mobile number is required').max(191),
+});
+
+function last10Digits(raw?: string | null): string {
+  if (!raw) return '';
+  const d = raw.replace(/\D/g, '');
+  return d.length >= 10 ? d.slice(-10) : d;
+}
+
+router.post(
+  '/track',
+  asyncHandler(async (req, res) => {
+    const { orderNumber, contact } = trackOrderSchema.parse(req.body);
+    const order = await prisma.order.findUnique({
+      where: { orderNumber: orderNumber.toUpperCase() },
+      include: {
+        items: true,
+        user: { select: { email: true, phone: true } },
+      },
+    });
+
+    if (!order) {
+      throw new HttpError(404, 'No order found with that reference number');
+    }
+
+    const cleanContact = contact.trim().toLowerCase();
+    const isEmail = cleanContact.includes('@');
+    let verified = false;
+
+    if (isEmail) {
+      verified = order.user.email.toLowerCase() === cleanContact;
+    } else {
+      const contactLast10 = last10Digits(contact);
+      const shippingLast10 = last10Digits(order.shippingPhone);
+      const userLast10 = last10Digits(order.user.phone);
+      verified =
+        contactLast10.length >= 6 &&
+        (contactLast10 === shippingLast10 || contactLast10 === userLast10);
+    }
+
+    if (!verified) {
+      throw new HttpError(
+        403,
+        'Order reference does not match the email or mobile number provided'
+      );
+    }
+
+    res.json({
+      tracking: {
+        orderNumber: order.orderNumber,
+        status: order.status,
+        paymentStatus: order.paymentStatus,
+        paymentMethod: order.paymentMethod,
+        createdAt: order.createdAt,
+        updatedAt: order.updatedAt,
+        shippingName: order.shippingName,
+        shippingCity: order.shippingCity,
+        shippingState: order.shippingState,
+        shippingCountry: order.shippingCountry,
+        total: Number(order.total),
+        items: order.items.map((item) => ({
+          id: item.id,
+          productId: item.productId,
+          productName: item.productName,
+          variantName: item.variantName,
+          productImage: item.productImage,
+          quantity: item.quantity,
+          lineTotal: Number(item.lineTotal),
+        })),
+      },
+    });
+  })
+);
+
 router.use(authenticate);
 
 const createOrderSchema = z.object({
